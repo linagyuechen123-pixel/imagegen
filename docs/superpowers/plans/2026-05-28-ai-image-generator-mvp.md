@@ -19,6 +19,7 @@
 - 运行项目脚手架和安装依赖会写入大量项目文件，这是正常开发操作。
 - 配置 Supabase、Vercel、OpenAI 测试 Key 会涉及外部账号，执行到对应任务前必须再次提醒用户风险。
 - 用户 OpenAI API Key 只允许存在浏览器本地和单次请求内，不允许写入 Supabase、日志、Cookie、环境变量或 Git。
+- 生图模型目标使用 image 2，代码常量写为 `gpt-image-2`。实现前必须用用户账号或官方文档校验该账号可用的准确模型 ID；如果 OpenAI 控制台或官方文档给出的正式 ID 不同，只修改这一处模型常量。
 - `.env.local`、`.superpowers/`、`.next/`、`node_modules/`、`.vercel/` 不提交。
 
 ## 文件结构
@@ -926,12 +927,18 @@ export const generateErrorCodes = {
 
 - [ ] **Step 2: 创建 OpenAI 封装**
 
+- [ ] **Step 2a: 校验 image 2 模型 ID**
+
+在实现前，用用户自己的 OpenAI 账号或最新官方文档确认 image 2 的实际 API 模型 ID。
+
+Success sign: 如果账号支持 `gpt-image-2`，继续使用下面代码；如果正式 ID 不同，只替换 `OPENAI_IMAGE_MODEL` 的值，不改其它业务逻辑。
+
 Create `src/lib/image/openai-image.ts`:
 
 ```ts
 import OpenAI from "openai";
 
-const OPENAI_IMAGE_MODEL = "gpt-image-1.5";
+const OPENAI_IMAGE_MODEL = "gpt-image-2";
 
 export function mapAspectRatioToImageSize(aspectRatio: string): "1024x1024" | "1536x1024" | "1024x1536" {
   if (aspectRatio === "16:9" || aspectRatio === "4:3") return "1536x1024";
