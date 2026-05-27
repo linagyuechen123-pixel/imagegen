@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { getStoredOpenAIKey } from "./api-key-panel";
+import { UpgradeDialog } from "./upgrade-dialog";
 import type { GenerationFormValues } from "@/lib/image/types";
 
 const imageTypes = [
@@ -70,6 +71,7 @@ export function GenerationForm({ credits }: { credits: number }) {
   const [statusMessage, setStatusMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<GenerateResult | null>(null);
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   function update<K extends keyof GenerationFormValues>(key: K, value: GenerationFormValues[K]) {
     setFormValues((current) => ({ ...current, [key]: value }));
@@ -79,6 +81,7 @@ export function GenerationForm({ credits }: { credits: number }) {
     event.preventDefault();
     setStatusMessage("");
     setResult(null);
+    setShowUpgrade(false);
 
     const apiKey = getStoredOpenAIKey();
     if (!apiKey) {
@@ -87,6 +90,7 @@ export function GenerationForm({ credits }: { credits: number }) {
     }
 
     if (credits < 1) {
+      setShowUpgrade(true);
       setStatusMessage("平台积分不足，未调用 OpenAI。请查看升级入口。");
       return;
     }
@@ -99,6 +103,11 @@ export function GenerationForm({ credits }: { credits: number }) {
         body: JSON.stringify({ apiKey, formValues }),
       });
       const data = (await response.json()) as GenerateResult;
+      if (!response.ok && data.error === "insufficient_credits") {
+        setShowUpgrade(true);
+        setStatusMessage("平台积分不足，未调用 OpenAI。请查看升级入口。");
+        return;
+      }
       setResult(data);
       setStatusMessage(data.ok ? "生成成功，已保存到历史。" : `生成失败：${data.error ?? "未知错误"}`);
     } catch {
@@ -110,6 +119,7 @@ export function GenerationForm({ credits }: { credits: number }) {
 
   return (
     <form onSubmit={handleSubmit} className="rounded-[2rem] bg-[#fffaf3]/90 p-6 shadow-xl shadow-[#7b4a2d]/10">
+      <UpgradeDialog open={showUpgrade} />
       <div className="mb-6">
         <p className="text-sm font-black uppercase tracking-[0.3em] text-[#9b5b35]">专业图片 brief</p>
         <h1 className="mt-3 font-[var(--font-display)] text-4xl font-black">把中文需求变成英文专业 prompt。</h1>
